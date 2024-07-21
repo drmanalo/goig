@@ -1,11 +1,9 @@
-package main
+package account
 
 import (
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
-	"os"
 
 	"github.com/go-resty/resty/v2"
 )
@@ -14,11 +12,12 @@ const (
 	baseURL = "https://demo-api.ig.com/gateway/deal"
 )
 
-var (
-	apiKey   = os.Getenv("IG_API_KEY")
-	password = os.Getenv("IG_PASSWORD")
-	username = os.Getenv("IG_USERNAME")
-)
+type AuthRequest struct {
+	BaseURL  string
+	ApiKey   string
+	Password string
+	Username string
+}
 
 type AuthResponse struct {
 	AccountID  string `json:"accountId"`
@@ -32,34 +31,19 @@ type AuthResponse struct {
 	} `json:"oauthToken"`
 }
 
-func main() {
-	client := resty.New()
-	authResponse, err := authenticate(client)
-	if err != nil {
-		log.Fatalf("error authenticating: %v", err)
-	}
-
-	accountDetails, err := getAccountDetails(client, authResponse)
-	if err != nil {
-		log.Fatalf("error getting account details: %v", err)
-	}
-
-	fmt.Printf("Account Details: %+v\n", accountDetails)
-}
-
-func authenticate(client *resty.Client) (*AuthResponse, error) {
+func Authenticate(client *resty.Client, req AuthRequest) (*AuthResponse, error) {
 	response, err := client.R().
 		SetHeaders(map[string]string{
 			"Content-Type": "application/json",
 			"Accept":       "application/json;charset=UTF-8",
-			"X-IG-API-KEY": apiKey,
+			"X-IG-API-KEY": req.ApiKey,
 			"Version":      "3",
 		}).
 		SetBody(map[string]string{
-			"identifier": username,
-			"password":   password,
+			"identifier": req.Username,
+			"password":   req.Password,
 		}).
-		Post(baseURL + "/session")
+		Post(req.BaseURL + "/session")
 
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %v", err)
@@ -78,7 +62,7 @@ func authenticate(client *resty.Client) (*AuthResponse, error) {
 	return &authResponse, nil
 }
 
-func getAccountDetails(client *resty.Client, authResponse *AuthResponse) (map[string]interface{}, error) {
+func GetAccountDetails(client *resty.Client, apiKey string, authResponse *AuthResponse) (map[string]interface{}, error) {
 	response, err := client.R().
 		SetHeaders(map[string]string{
 			"Content-Type":  "application/json",
