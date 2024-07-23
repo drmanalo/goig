@@ -19,12 +19,12 @@ func TestAuthenticateThenGetAccountDetails(t *testing.T) {
 	}
 
 	client := resty.New()
+	client.SetBaseURL("https://demo-api.ig.com/gateway/deal")
 
 	authResponse, err := account.Authenticate(client, account.AuthRequest{
 		ApiKey:   apiKey,
 		Password: password,
 		Username: username,
-		BaseURL:  "https://demo-api.ig.com/gateway/deal",
 	})
 	assert.NoError(t, err)
 	assert.NotNil(t, authResponse)

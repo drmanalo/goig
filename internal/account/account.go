@@ -8,12 +8,7 @@ import (
 	"github.com/go-resty/resty/v2"
 )
 
-const (
-	baseURL = "https://demo-api.ig.com/gateway/deal"
-)
-
 type AuthRequest struct {
-	BaseURL  string
 	ApiKey   string
 	Password string
 	Username string
@@ -32,7 +27,7 @@ type AuthResponse struct {
 }
 
 func Authenticate(client *resty.Client, req AuthRequest) (*AuthResponse, error) {
-	response, err := client.R().
+	resp, err := client.R().
 		SetHeaders(map[string]string{
 			"Content-Type": "application/json",
 			"Accept":       "application/json;charset=UTF-8",
@@ -43,18 +38,18 @@ func Authenticate(client *resty.Client, req AuthRequest) (*AuthResponse, error) 
 			"identifier": req.Username,
 			"password":   req.Password,
 		}).
-		Post(req.BaseURL + "/session")
+		Post(client.BaseURL + "/session")
 
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %v", err)
 	}
 
-	if response.StatusCode() != http.StatusOK {
-		return nil, fmt.Errorf("unexpected status code: %d, body: %s", response.StatusCode(), response.Body())
+	if resp.StatusCode() != http.StatusOK {
+		return nil, fmt.Errorf("unexpected status code: %d, body: %s", resp.StatusCode(), resp.Body())
 	}
 
 	var authResponse AuthResponse
-	err = json.Unmarshal(response.Body(), &authResponse)
+	err = json.Unmarshal(resp.Body(), &authResponse)
 	if err != nil {
 		return nil, fmt.Errorf("failed to parse response: %v", err)
 	}
@@ -71,7 +66,7 @@ func GetAccountDetails(client *resty.Client, apiKey string, authResponse *AuthRe
 			"IG-ACCOUNT-ID": authResponse.AccountID,
 			"X-IG-API-KEY":  apiKey,
 		}).
-		Get(baseURL + "/accounts")
+		Get(client.BaseURL + "/accounts")
 
 	if err != nil {
 		return nil, fmt.Errorf("request failed: %v", err)
