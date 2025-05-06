@@ -4,10 +4,10 @@ import (
 	"os"
 	"testing"
 
-	"bitbucket.org/goig/internal/account"
-	"bitbucket.org/goig/internal/position"
 	"github.com/go-resty/resty/v2"
 	"github.com/stretchr/testify/assert"
+	"lekat.uk/goig/internal/account"
+	"lekat.uk/goig/internal/position"
 )
 
 func TestGamble(t *testing.T) {

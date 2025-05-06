@@ -4,9 +4,9 @@ import (
 	"os"
 	"testing"
 
-	"bitbucket.org/goig/internal/account"
 	"github.com/go-resty/resty/v2"
 	"github.com/stretchr/testify/assert"
+	"lekat.uk/goig/internal/account"
 )
 
 func TestAuthenticateThenGetAccountDetails(t *testing.T) {
