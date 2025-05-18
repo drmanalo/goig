@@ -16,7 +16,7 @@ func TestAuthenticate(t *testing.T) {
 	auth := igc.Authenticate()
 	r.NoError(auth)
 
-	r.Equal("Z4MHRK", igc.AccountID)
+	r.Equal("Z4MHRK", igc.AccountId)
 	r.NotEmpty(igc.AccessToken)
 	r.NotEmpty(igc.RefreshToken)
 }

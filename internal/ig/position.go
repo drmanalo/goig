@@ -22,11 +22,11 @@ import (
 //	Set only one of {limitLevel,limitDistance}
 //	Set only one of {stopLevel,stopDistance}
 type IGOrder struct {
-	AccountID             string `json:"accountId"`
+	AccountId             string `json:"accountId"`
 	ApiKey                string `json:"apiKey"`
 	AuthToken             string `json:"authToken"`
 	CurrencyCode          string `json:"currencyCode"`
-	DealID                string `json:"dealId,omitempty"`
+	DealId                string `json:"dealId,omitempty"`
 	DealReference         string `json:"dealReference,omitempty"`
 	Direction             string `json:"direction"`
 	Epic                  string `json:"epic"`
@@ -37,7 +37,7 @@ type IGOrder struct {
 	LimitDistance         int    `json:"limitDistance,omitempty"`
 	LimitLevel            int    `json:"limitLevel,omitempty"`
 	OrderType             string `json:"orderType"`
-	QuoteID               string `json:"quoteId,omitempty"`
+	QuoteId               string `json:"quoteId,omitempty"`
 	Size                  int    `json:"size"`
 	StopDistance          int    `json:"stopDistance,omitempty"`
 	StopLevel             int    `json:"stopLevel,omitempty"`
@@ -46,35 +46,74 @@ type IGOrder struct {
 	TrailingStopIncrement int    `json:"trailingStopIncrement,omitempty"`
 }
 
-type CloseOrderRequest struct {
-	Currency       string `json:"currency"`
-	DealID         string `json:"dealId"`
-	Direction      string `json:"direction"`      // "BUY" or "SELL"
-	GuaranteedStop bool   `json:"guaranteedStop"` // usually false
-	OrderType      string `json:"orderType"`      // "MARKET"
-	Size           int    `json:"size"`           // size to close
-	TimeInForce    string `json:"timeInForce"`    // usually "FILL_OR_KILL"
+type Market struct {
+	Bid                      float64 `json:"bid"`
+	Epic                     string  `json:"epic"`
+	DelayTime                int     `json:"delayTime"`
+	Expiry                   string  `json:"expiry"`
+	High                     float64 `json:"high"`
+	InstrumentName           string  `json:"instrumentName"`
+	InstrumentType           string  `json:"instrumentType"`
+	Low                      float64 `json:"low"`
+	LotSize                  float64 `json:"lotSize"`
+	NetChange                float64 `json:"netChange"`
+	MarketStatus             string  `json:"marketStatus"`
+	Offer                    float64 `json:"offer"`
+	PercentageChange         float64 `json:"percentageChange"`
+	ScalingFactor            int     `json:"scalingFactor"`
+	StreamingPricesAvailable bool    `json:"streamingPricesAvailable"`
+	UpdateTime               string  `json:"updateTime"`
+	UpdateTimeUTC            string  `json:"updateTimeUTC"`
 }
 
-type PlaceOrderRequest struct {
-	Currency  string `json:"currency"`
-	Direction string `json:"direction"` // "BUY" or "SELL"
-	Epic      string `json:"epic"`      // e.g. "CS.D.AUDUSD.MINI.IP"
-	Size      int    `json:"size"`      // position size
+type Position struct {
+	ContractSize         float64 `json:"contractSize"`
+	ControlledRisk       bool    `json:"controlledRisk"`
+	CreatedDate          string  `json:"createdDate"`
+	CreatedDateUTC       string  `json:"createdDateUTC"`
+	Currency             string  `json:"currency"`
+	DealId               string  `json:"dealId"`
+	DealReference        string  `json:"dealReference"`
+	Direction            string  `json:"direction"`
+	LimitLevel           float64 `json:"limitLevel"`
+	LimitedRiskPremium   *int    `json:"limitedRiskPremium"`
+	Level                float64 `json:"level"`
+	Size                 float64 `json:"size"`
+	StopLevel            float64 `json:"stopLevel"`
+	TrailingStep         *int    `json:"trailingStep"`
+	TrailingStopDistance *int    `json:"trailingStopDistance"`
 }
 
-func (ig *IGClient) CloseOrder(cor CloseOrderRequest) (string, error) {
+type PositionResponse struct {
+	Positions []struct {
+		Market   Market   `json:"market"`
+		Position Position `json:"position"`
+	}
+}
+
+type TradingViewOrderRequest struct {
+	Currency      string `json:"currency"`
+	DealId        string `json:"dealId"`
+	Direction     string `json:"direction"` // "BUY" or "SELL"
+	Epic          string `json:"epic"`      // e.g. "CS.D.AUDUSD.MINI.IP"
+	LimitDistance int    `json:"limitDistance"`
+	OrderType     string `json:"orderType"` // "MARKET"
+	Size          int    `json:"size"`      // size to close
+	StopDistance  int    `json:"stopDistance"`
+	TimeInForce   string `json:"timeInForce"` // usually "FILL_OR_KILL"
+}
+
+func (ig *IGClient) CloseOrder(tor TradingViewOrderRequest) (string, error) {
 	if err := ig.EnsureAuthenticated(); err != nil {
 		return "", fmt.Errorf("authentication failed: %w", err)
 	}
 
 	order := IGOrder{
-		CurrencyCode: cor.Currency,
-		DealID:       cor.DealID,
-		Direction:    cor.Direction, // opposite of open position
-		OrderType:    "MARKET",
-		Size:         cor.Size,
-		TimeInForce:  "FILL_OR_KILL",
+		DealId:      tor.DealId,
+		Direction:   tor.Direction, // opposite of open position
+		OrderType:   "MARKET",
+		Size:        tor.Size,
+		TimeInForce: "FILL_OR_KILL",
 	}
 
 	resp, err := ig.Client.R().
@@ -82,12 +121,13 @@ func (ig *IGClient) CloseOrder(cor CloseOrderRequest) (string, error) {
 			"Accept":        "application/json",
 			"Authorization": "Bearer " + ig.AccessToken,
 			"Content-Type":  "application/json",
-			"IG-ACCOUNT-ID": ig.AccountID,
+			"IG-ACCOUNT-ID": ig.AccountId,
 			"X-IG-API-KEY":  GetAPIKey(),
 			"Version":       "1",
+			"_method":       "DELETE",
 		}).
 		SetBody(order).
-		Delete(DEAL_ENDPOINT + "/positions/otc")
+		Post(DEAL_ENDPOINT + "/positions/otc")
 
 	if err != nil {
 		return "", fmt.Errorf("close order failed: %w", err)
@@ -99,20 +139,20 @@ func (ig *IGClient) CloseOrder(cor CloseOrderRequest) (string, error) {
 	return resp.String(), nil
 }
 
-func (ig *IGClient) PlaceOrder(por PlaceOrderRequest) (string, error) {
+func (ig *IGClient) PlaceOrder(tor TradingViewOrderRequest) (string, error) {
 	if err := ig.EnsureAuthenticated(); err != nil {
 		return "", err
 	}
 
 	order := IGOrder{
-		CurrencyCode:   por.Currency,
-		Direction:      por.Direction,
-		Epic:           por.Epic,
+		CurrencyCode:   tor.Currency,
+		Direction:      tor.Direction,
+		Epic:           tor.Epic,
 		Expiry:         "-",
 		ForceOpen:      true,
 		GuaranteedStop: false,
 		OrderType:      "MARKET",
-		Size:           por.Size,
+		Size:           tor.Size,
 		LimitDistance:  20,
 		StopDistance:   20,
 	}
@@ -122,7 +162,7 @@ func (ig *IGClient) PlaceOrder(por PlaceOrderRequest) (string, error) {
 			"Accept":        "application/json",
 			"Authorization": "Bearer " + ig.AccessToken,
 			"Content-Type":  "application/json",
-			"IG-ACCOUNT-ID": ig.AccountID,
+			"IG-ACCOUNT-ID": ig.AccountId,
 			"X-IG-API-KEY":  GetAPIKey(),
 			"Version":       "2",
 		}).
@@ -130,11 +170,40 @@ func (ig *IGClient) PlaceOrder(por PlaceOrderRequest) (string, error) {
 		Post(DEAL_ENDPOINT + "/positions/otc")
 
 	if err != nil {
-		return "", fmt.Errorf("failed to place order: %w", err)
+		return "", fmt.Errorf("place order failed: %w", err)
 	}
 	if resp.StatusCode() >= 400 {
-		return "", fmt.Errorf("order rejected: %s", resp.String())
+		return "", fmt.Errorf("place order rejected: %s", resp.String())
 	}
 
 	return resp.String(), nil
+}
+
+func (ig *IGClient) Positions() (PositionResponse, error) {
+	var pr PositionResponse
+
+	if err := ig.EnsureAuthenticated(); err != nil {
+		return pr, fmt.Errorf("authentication failed: %w", err)
+	}
+
+	resp, err := ig.Client.R().
+		SetHeaders(map[string]string{
+			"Accept":        "application/json",
+			"Authorization": "Bearer " + ig.AccessToken,
+			"Content-Type":  "application/json",
+			"IG-ACCOUNT-ID": ig.AccountId,
+			"X-IG-API-KEY":  GetAPIKey(),
+			"Version":       "2",
+		}).
+		SetResult(&pr).
+		Get(DEAL_ENDPOINT + "/positions")
+
+	if err != nil {
+		return pr, fmt.Errorf("get positions failed: %w", err)
+	}
+	if resp.StatusCode() >= 400 {
+		return pr, fmt.Errorf("get positions rejected: %s", resp.String())
+	}
+
+	return pr, nil
 }

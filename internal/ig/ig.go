@@ -10,8 +10,8 @@ import (
 const DEAL_ENDPOINT = "https://demo-api.ig.com/gateway/deal"
 
 type AuthResponse struct {
-	AccountID  string `json:"accountId"`
-	ClientID   string `json:"clientId"`
+	AccountId  string `json:"accountId"`
+	ClientId   string `json:"clientId"`
 	OAuthToken struct {
 		AccessToken  string `json:"access_token"`
 		ExpiresIn    string `json:"expires_in"`
@@ -23,7 +23,7 @@ type AuthResponse struct {
 
 type IGClient struct {
 	AccessToken  string
-	AccountID    string
+	AccountId    string
 	RefreshToken string
 	Client       *resty.Client
 }
@@ -52,7 +52,7 @@ func (ig *IGClient) Authenticate() error {
 		return fmt.Errorf("auth failed: %s", res.String())
 	}
 
-	ig.AccountID = auth.AccountID
+	ig.AccountId = auth.AccountId
 	ig.AccessToken = auth.OAuthToken.AccessToken
 	ig.RefreshToken = auth.OAuthToken.RefreshToken
 
@@ -60,7 +60,7 @@ func (ig *IGClient) Authenticate() error {
 }
 
 func (ig *IGClient) EnsureAuthenticated() error {
-	if ig.AccountID == "" {
+	if ig.AccountId == "" {
 		return ig.Authenticate()
 	}
 	return nil
