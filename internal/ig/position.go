@@ -92,6 +92,7 @@ type PositionResponse struct {
 }
 
 type TradingViewOrderRequest struct {
+	Action        string  `json:"action"` // "open" or "close"
 	Currency      string  `json:"currency"`
 	DealId        string  `json:"dealId"`
 	Direction     string  `json:"direction"` // "BUY" or "SELL"

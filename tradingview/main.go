@@ -11,15 +11,15 @@ import (
 	"lekat.uk/goig/internal/ig"
 )
 
-type Alert struct {
-	Message string `json:"message"`
-}
+const (
+	CLOSE = "close"
+	OPEN  = "open"
+)
 
 func main() {
 	client := &ig.IGClient{Client: resty.New()}
 
 	http.HandleFunc("/tradingview", func(w http.ResponseWriter, r *http.Request) {
-		var alert Alert
 		var err error
 		var result string
 		var tor ig.TradingViewOrderRequest
@@ -29,17 +29,16 @@ func main() {
 			return
 		}
 
-		alert.Message = tor.Direction
-		log.Println("received alert:", alert.Message)
+		log.Println("received alert:", tor.Action)
 
-		switch alert.Message {
-		case "BUY":
+		switch tor.Action {
+		case OPEN:
 			result, err = client.PlaceOrder(tor)
-		case "SELL":
+		case CLOSE:
 			result, err = client.CloseOrder(tor)
 		default:
-			http.Error(w, "unknown request", http.StatusBadRequest)
-			log.Println("unknown request:", alert.Message)
+			http.Error(w, "unknown action", http.StatusBadRequest)
+			log.Println("unknown action:", tor.Action)
 			return
 		}
 
