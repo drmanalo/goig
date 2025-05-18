@@ -22,28 +22,28 @@ import (
 //	Set only one of {limitLevel,limitDistance}
 //	Set only one of {stopLevel,stopDistance}
 type IGOrder struct {
-	AccountId             string `json:"accountId"`
-	ApiKey                string `json:"apiKey"`
-	AuthToken             string `json:"authToken"`
-	CurrencyCode          string `json:"currencyCode"`
-	DealId                string `json:"dealId,omitempty"`
-	DealReference         string `json:"dealReference,omitempty"`
-	Direction             string `json:"direction"`
-	Epic                  string `json:"epic"`
-	Expiry                string `json:"expiry"`
-	ForceOpen             bool   `json:"forceOpen"`
-	GuaranteedStop        bool   `json:"guaranteedStop"`
-	Level                 int    `json:"level,omitempty"`
-	LimitDistance         int    `json:"limitDistance,omitempty"`
-	LimitLevel            int    `json:"limitLevel,omitempty"`
-	OrderType             string `json:"orderType"`
-	QuoteId               string `json:"quoteId,omitempty"`
-	Size                  int    `json:"size"`
-	StopDistance          int    `json:"stopDistance,omitempty"`
-	StopLevel             int    `json:"stopLevel,omitempty"`
-	TimeInForce           string `json:"timeInForce,omitempty"`
-	TrailingStop          bool   `json:"trailingStop,omitempty"`
-	TrailingStopIncrement int    `json:"trailingStopIncrement,omitempty"`
+	AccountId             string  `json:"accountId"`
+	ApiKey                string  `json:"apiKey"`
+	AuthToken             string  `json:"authToken"`
+	CurrencyCode          string  `json:"currencyCode"`
+	DealId                string  `json:"dealId,omitempty"`
+	DealReference         string  `json:"dealReference,omitempty"`
+	Direction             string  `json:"direction"`
+	Epic                  string  `json:"epic"`
+	Expiry                string  `json:"expiry"`
+	ForceOpen             bool    `json:"forceOpen"`
+	GuaranteedStop        bool    `json:"guaranteedStop"`
+	Level                 int     `json:"level,omitempty"`
+	LimitDistance         int     `json:"limitDistance,omitempty"`
+	LimitLevel            int     `json:"limitLevel,omitempty"`
+	OrderType             string  `json:"orderType"`
+	QuoteId               string  `json:"quoteId,omitempty"`
+	Size                  float32 `json:"size"`
+	StopDistance          int     `json:"stopDistance,omitempty"`
+	StopLevel             int     `json:"stopLevel,omitempty"`
+	TimeInForce           string  `json:"timeInForce,omitempty"`
+	TrailingStop          bool    `json:"trailingStop,omitempty"`
+	TrailingStopIncrement int     `json:"trailingStopIncrement,omitempty"`
 }
 
 type Market struct {
@@ -92,15 +92,15 @@ type PositionResponse struct {
 }
 
 type TradingViewOrderRequest struct {
-	Currency      string `json:"currency"`
-	DealId        string `json:"dealId"`
-	Direction     string `json:"direction"` // "BUY" or "SELL"
-	Epic          string `json:"epic"`      // e.g. "CS.D.AUDUSD.MINI.IP"
-	LimitDistance int    `json:"limitDistance"`
-	OrderType     string `json:"orderType"` // "MARKET"
-	Size          int    `json:"size"`      // size to close
-	StopDistance  int    `json:"stopDistance"`
-	TimeInForce   string `json:"timeInForce"` // usually "FILL_OR_KILL"
+	Currency      string  `json:"currency"`
+	DealId        string  `json:"dealId"`
+	Direction     string  `json:"direction"` // "BUY" or "SELL"
+	Epic          string  `json:"epic"`      // e.g. "CS.D.AUDUSD.MINI.IP"
+	LimitDistance int     `json:"limitDistance"`
+	OrderType     string  `json:"orderType"` // "MARKET"
+	Size          float32 `json:"size"`      // size to close
+	StopDistance  int     `json:"stopDistance"`
+	TimeInForce   string  `json:"timeInForce"` // usually "FILL_OR_KILL"
 }
 
 func (ig *IGClient) CloseOrder(tor TradingViewOrderRequest) (string, error) {

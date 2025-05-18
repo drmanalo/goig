@@ -29,10 +29,8 @@ func main() {
 			return
 		}
 
-		// Optional: separate alert message from the order struct
 		alert.Message = tor.Direction
-
-		log.Println("Received alert:", alert.Message)
+		log.Println("received alert:", alert.Message)
 
 		switch alert.Message {
 		case "BUY":
