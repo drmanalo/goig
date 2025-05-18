@@ -1,0 +1,11 @@
+version: '3.8'
+
+services:
+  tradingview-webhook:
+    image: tradingview-webhook:latest
+    container_name: tradingview-webhook
+    ports:
+      - "80:8080" # hostPort:containerPort
+    environment:
+      - TRADINGVIEW_PORT=8080
+    restart: unless-stopped
