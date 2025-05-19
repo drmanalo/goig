@@ -43,21 +43,15 @@ func TestTradingView(t *testing.T) {
 	}
 	t.Logf("found dealId: %s", dealId)
 	r.NotEmpty(dealId)
-}
 
-func TestCloseOrder(t *testing.T) {
-	r := require.New(t)
-
-	order := ig.TradingViewOrderRequest{
-		DealId:    "DIAAAATULSTG3BB",
-		Direction: "SELL",
+	order = ig.TradingViewOrderRequest{
+		DealId:    dealId,
+		Direction: "BUY",
 		Size:      1.0,
 	}
 
-	client := &ig.IGClient{Client: resty.New()}
-
 	// test closing an order
-	deal, err := client.CloseOrder(order)
+	deal, err = client.CloseOrder(order)
 	r.NoError(err)
 	r.Contains(deal, "dealReference")
 	t.Logf("order closed: %s", deal)
