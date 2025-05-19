@@ -12,8 +12,9 @@ import (
 )
 
 const (
-	CLOSE = "close"
-	OPEN  = "open"
+	CLOSE     = "close"
+	OPEN      = "open"
+	POSITIONS = "positions"
 )
 
 func main() {
@@ -21,6 +22,7 @@ func main() {
 
 	http.HandleFunc("/tradingview", func(w http.ResponseWriter, r *http.Request) {
 		var err error
+		var positions ig.PositionResponse
 		var result string
 		var tor ig.TradingViewOrderRequest
 
@@ -29,28 +31,38 @@ func main() {
 			return
 		}
 
-		log.Println("received alert:", tor.Action)
-
 		switch tor.Action {
 		case OPEN:
 			result, err = client.PlaceOrder(tor)
 		case CLOSE:
 			result, err = client.CloseOrder(tor)
+		case POSITIONS:
+			positions, err = client.Positions()
 		default:
 			http.Error(w, "unknown action", http.StatusBadRequest)
-			log.Println("unknown action:", tor.Action)
 			return
 		}
 
 		if err != nil {
 			http.Error(w, fmt.Sprintf("order failed: %v", err), http.StatusInternalServerError)
-			log.Println("order error:", err)
 			return
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, result)
+
+		switch tor.Action {
+		case OPEN, CLOSE:
+			log.Println(result)
+			fmt.Fprint(w, result)
+		case POSITIONS:
+			err = json.NewEncoder(w).Encode(positions)
+			if err != nil {
+				http.Error(w, "failed to encode positions", http.StatusInternalServerError)
+			}
+		default:
+			fmt.Fprint(w, "unknown action")
+		}
 	})
 
 	port := os.Getenv("TRADINGVIEW_PORT")

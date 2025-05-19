@@ -29,9 +29,9 @@ type IGOrder struct {
 	DealId                string  `json:"dealId,omitempty"`
 	DealReference         string  `json:"dealReference,omitempty"`
 	Direction             string  `json:"direction"`
-	Epic                  string  `json:"epic"`
-	Expiry                string  `json:"expiry"`
-	ForceOpen             bool    `json:"forceOpen"`
+	Epic                  string  `json:"epic,omitempty"`
+	Expiry                string  `json:"expiry,omitempty"`
+	ForceOpen             bool    `json:"forceOpen,omitempty"`
 	GuaranteedStop        bool    `json:"guaranteedStop"`
 	Level                 int     `json:"level,omitempty"`
 	LimitDistance         int     `json:"limitDistance,omitempty"`
