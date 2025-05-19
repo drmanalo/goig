@@ -3,6 +3,8 @@ package ig
 import (
 	"fmt"
 	"os"
+	"strconv"
+	"time"
 
 	"github.com/go-resty/resty/v2"
 )
@@ -22,10 +24,11 @@ type AuthResponse struct {
 }
 
 type IGClient struct {
+	Client       *resty.Client
 	AccessToken  string
 	AccountId    string
 	RefreshToken string
-	Client       *resty.Client
+	TokenExpiry  time.Time
 }
 
 func (ig *IGClient) Authenticate() error {
@@ -52,15 +55,21 @@ func (ig *IGClient) Authenticate() error {
 		return fmt.Errorf("auth failed: %s", res.String())
 	}
 
+	expiresAt, err := strconv.Atoi(auth.OAuthToken.ExpiresIn)
+	if err != nil {
+		return fmt.Errorf("token expiration is not a number: %w", err)
+	}
+
 	ig.AccountId = auth.AccountId
 	ig.AccessToken = auth.OAuthToken.AccessToken
 	ig.RefreshToken = auth.OAuthToken.RefreshToken
+	ig.TokenExpiry = time.Now().Add(time.Duration(expiresAt) * time.Second)
 
 	return nil
 }
 
 func (ig *IGClient) EnsureAuthenticated() error {
-	if ig.AccountId == "" {
+	if ig.AccessToken == "" || time.Now().After(ig.TokenExpiry) {
 		return ig.Authenticate()
 	}
 	return nil
