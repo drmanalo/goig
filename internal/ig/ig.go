@@ -24,57 +24,80 @@ type AuthResponse struct {
 }
 
 type IGClient struct {
-	Client       *resty.Client
+	client       *resty.Client
 	AccessToken  string
 	AccountId    string
 	RefreshToken string
 	TokenExpiry  time.Time
 }
 
-func (ig *IGClient) Authenticate() error {
+func New() *IGClient {
+	return &IGClient{
+		client: resty.New().
+			SetBaseURL(DEAL_ENDPOINT).
+			SetHeader("Accept", "application/json").
+			SetHeader("Content-Type", "application/json"),
+	}
+}
+
+func (c *IGClient) Authenticate() error {
 	var auth AuthResponse
 
-	res, err := ig.Client.R().
-		SetHeaders(map[string]string{
-			"Accept":       "application/json; charset=UTF-8",
-			"Content-Type": "application/json; charset=UTF-8",
-			"X-IG-API-KEY": GetAPIKey(),
-			"Version":      "3",
-		}).
+	resp, err := c.client.R().
+		SetHeader("Accept", "application/json; charset=UTF-8").
+		SetHeader("Content-Type", "application/json; charset=UTF-8").
+		SetHeader("X-IG-API-KEY", os.Getenv("IG_API_KEY")).
+		SetHeader("Version", "3").
 		SetBody(map[string]string{
 			"identifier": os.Getenv("IG_USERNAME"),
 			"password":   os.Getenv("IG_PASSWORD"),
 		}).
 		SetResult(&auth).
-		Post(DEAL_ENDPOINT + "/session")
+		Post("/session")
 
 	if err != nil {
-		return fmt.Errorf("failed to authenticate: %w", err)
+		return fmt.Errorf("auth request failed: %w", err)
 	}
-	if res.StatusCode() >= 400 {
-		return fmt.Errorf("auth failed: %s", res.String())
+	if resp.IsError() {
+		return fmt.Errorf("auth rejected (%d): %s", resp.StatusCode(), resp.String())
 	}
 
-	expiresAt, err := strconv.Atoi(auth.OAuthToken.ExpiresIn)
+	expiresIn, err := strconv.Atoi(auth.OAuthToken.ExpiresIn)
 	if err != nil {
-		return fmt.Errorf("token expiration is not a number: %w", err)
+		return fmt.Errorf("parse token expiry: %w", err)
 	}
 
-	ig.AccountId = auth.AccountId
-	ig.AccessToken = auth.OAuthToken.AccessToken
-	ig.RefreshToken = auth.OAuthToken.RefreshToken
-	ig.TokenExpiry = time.Now().Add(time.Duration(expiresAt) * time.Second)
+	c.AccountId = auth.AccountId
+	c.AccessToken = auth.OAuthToken.AccessToken
+	c.RefreshToken = auth.OAuthToken.RefreshToken
+	c.TokenExpiry = time.Now().Add(time.Duration(expiresIn) * time.Second)
 
 	return nil
 }
 
-func (ig *IGClient) EnsureAuthenticated() error {
-	if ig.AccessToken == "" || time.Now().After(ig.TokenExpiry) {
-		return ig.Authenticate()
+func (c *IGClient) EnsureAuthenticated() error {
+	if c.AccessToken == "" || time.Now().After(c.TokenExpiry) {
+		return c.Authenticate()
 	}
 	return nil
 }
 
-func GetAPIKey() string {
-	return os.Getenv("IG_API_KEY")
+// do sends an authenticated request to the IG API.
+// extraHeaders is optional and overrides per-request headers.
+func (c *IGClient) do(method, path, version string, payload any, extraHeaders ...map[string]string) (*resty.Response, error) {
+	r := c.client.R().
+		SetHeader("Authorization", "Bearer "+c.AccessToken).
+		SetHeader("IG-ACCOUNT-ID", c.AccountId).
+		SetHeader("X-IG-API-KEY", os.Getenv("IG_API_KEY")).
+		SetHeader("Version", version)
+
+	if payload != nil {
+		r = r.SetBody(payload)
+	}
+
+	for _, extra := range extraHeaders {
+		r = r.SetHeaders(extra)
+	}
+
+	return r.Execute(method, path)
 }

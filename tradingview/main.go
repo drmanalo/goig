@@ -1,13 +1,12 @@
 package main
 
 import (
-	"encoding/json"
-	"fmt"
 	"log"
 	"net/http"
 	"os"
 
-	"github.com/go-resty/resty/v2"
+	"github.com/gin-gonic/gin"
+	"github.com/joho/godotenv"
 	"lekat.uk/goig/internal/ig"
 )
 
@@ -18,57 +17,57 @@ const (
 )
 
 func main() {
-	client := &ig.IGClient{Client: resty.New()}
+	err := godotenv.Load()
+	if err != nil {
+		log.Println("unable to read .env file", err)
+		os.Exit(1)
+	}
+	client := ig.New()
 
-	http.HandleFunc("/tradingview", func(w http.ResponseWriter, r *http.Request) {
-		var err error
-		var positions ig.PositionResponse
-		var result string
+	g := gin.Default()
+	g.POST("/tradingview", func(ctx *gin.Context) {
 		var tor ig.TradingViewOrderRequest
-
-		if err = json.NewDecoder(r.Body).Decode(&tor); err != nil {
-			http.Error(w, "invalid JSON", http.StatusBadRequest)
+		if err := ctx.ShouldBindJSON(&tor); err != nil {
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "invalid JSON"})
 			return
 		}
 
 		switch tor.Action {
 		case OPEN:
-			result, err = client.PlaceOrder(tor)
-		case CLOSE:
-			result, err = client.CloseOrder(tor)
-		case POSITIONS:
-			positions, err = client.Positions()
-		default:
-			http.Error(w, "unknown action", http.StatusBadRequest)
-			return
-		}
-
-		if err != nil {
-			http.Error(w, fmt.Sprintf("order failed: %v", err), http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-
-		switch tor.Action {
-		case OPEN, CLOSE:
-			log.Println(result)
-			fmt.Fprint(w, result)
-		case POSITIONS:
-			err = json.NewEncoder(w).Encode(positions)
+			result, err := client.PlaceOrder(tor)
 			if err != nil {
-				http.Error(w, "failed to encode positions", http.StatusInternalServerError)
+				ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
 			}
+			log.Println("order placed:", result)
+			ctx.String(http.StatusOK, result)
+
+		case CLOSE:
+			result, err := client.CloseOrder(tor)
+			if err != nil {
+				ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+			log.Println("order closed:", result)
+			ctx.String(http.StatusOK, result)
+
+		case POSITIONS:
+			positions, err := client.Positions()
+			if err != nil {
+				ctx.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+			ctx.JSON(http.StatusOK, positions)
+
 		default:
-			fmt.Fprint(w, "unknown action")
+			ctx.JSON(http.StatusBadRequest, gin.H{"error": "unknown action: " + tor.Action})
 		}
 	})
 
 	port := os.Getenv("TRADINGVIEW_PORT")
 	if port == "" {
-		port = "8083"
+		port = "8000"
 	}
 	log.Println("Listening on port", port)
-	log.Fatal(http.ListenAndServe(":"+port, nil))
+	g.Run(":" + port)
 }

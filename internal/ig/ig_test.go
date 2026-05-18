@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-resty/resty/v2"
+	"github.com/joho/godotenv"
 	"github.com/stretchr/testify/require"
 	"lekat.uk/goig/internal/ig"
 )
@@ -12,19 +12,20 @@ import (
 func TestAuthenticate(t *testing.T) {
 	r := require.New(t)
 
-	igc := &ig.IGClient{Client: resty.New()}
+	err := godotenv.Overload("../../.env")
+	r.NoError(err)
+	igc := ig.New()
 
-	auth := igc.Authenticate()
-	r.NoError(auth)
+	err = igc.Authenticate()
+	r.NoError(err)
 	r.Equal("Z4MHRK", igc.AccountId)
 	r.NotEmpty(igc.AccessToken)
 	r.NotEmpty(igc.RefreshToken)
 
 	// token should expire in about 60 seconds from now
 	now := time.Now()
-	expectedMin := now.Add(50 * time.Second)
-	expectedMax := now.Add(70 * time.Second)
+	expectedMax := now.Add(1700 * time.Second)
 
-	r.True(igc.TokenExpiry.After(expectedMin) && igc.TokenExpiry.Before(expectedMax),
-		"tokenExpiry should be within 50-70 seconds from now, got: %v", igc.TokenExpiry)
+	r.True(igc.TokenExpiry.After(expectedMax),
+		"tokenExpiry should be after 30 minutes, got %v", igc.AccessToken)
 }

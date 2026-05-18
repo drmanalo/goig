@@ -4,7 +4,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-resty/resty/v2"
 	"github.com/stretchr/testify/require"
 	"lekat.uk/goig/internal/ig"
 )
@@ -19,7 +18,7 @@ func TestTradingView(t *testing.T) {
 		Size:      1.0,
 	}
 
-	client := &ig.IGClient{Client: resty.New()}
+	client := ig.New()
 
 	// test placing an order
 	deal, err := client.PlaceOrder(order)
