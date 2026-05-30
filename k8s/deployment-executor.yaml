@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka-executor
+  namespace: trading
+  labels:
+    app: kafka-executor
+    part-of: goig-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka-executor
+  template:
+    metadata:
+      labels:
+        app: kafka-executor
+        part-of: goig-system
+    spec:
+      initContainers:
+        - name: wait-for-kafka
+          image: busybox:1.36
+          command:
+            - sh
+            - -c
+            - |
+              echo "Waiting for Kafka at kafka:9092..."
+              until nc -z kafka 9092; do
+                sleep 2
+              done
+              echo "Kafka is ready."
+
+      containers:
+        - name: kafka-executor
+          image: goig/kafka-executor:latest
+          imagePullPolicy: Never
+
+          envFrom:
+            - configMapRef:
+                name: goig-config
+            - secretRef:
+                name: goig-secrets
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+
+          # No HTTP endpoint; check that PID 1 is still alive via /proc.
+          livenessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "test -f /proc/1/exe"]
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            failureThreshold: 3

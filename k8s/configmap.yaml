@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: goig-config
+  namespace: trading
+  labels:
+    part-of: goig-system
+data:
+  KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+  KAFKA_TOPIC: trade-signals
+  KAFKA_GROUP_ID: goig-executor

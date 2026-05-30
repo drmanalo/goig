@@ -1,10 +1,11 @@
-FROM golang:1.24 AS builder
+FROM golang:1.25 AS builder
 
 WORKDIR /app
 COPY go.mod go.sum ./
 RUN go mod download
 
-COPY . .
+COPY internal/ ./internal/
+COPY cmd/kafka/ ./cmd/kafka/
 RUN go build -o kafka-executor ./cmd/kafka
 
 FROM debian:bookworm-slim
