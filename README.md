@@ -83,7 +83,3 @@ Changing the script or its settings means deleting the alert and creating it aga
 
 - **Good-till time** is sent as `goodTillDate` `yyyy/MM/dd HH:mm:ss` UTC. In the first live test, check that IG shows the expiry at the cutoff time.
 - **Rejected orders.** If price is already past a level when the order arrives, IG rejects that side. The reason is logged and the other side still stands.
-
-## Tests
-
-`make test`. `internal/ig`'s `TestAuthenticate` logs in to IG demo with `.env`, so it fails without one; skip it with `go test ./... -skip TestAuthenticate`.
