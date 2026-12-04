@@ -1,7 +1,9 @@
 package ig
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"strconv"
 	"time"
@@ -10,6 +12,8 @@ import (
 )
 
 const DEAL_ENDPOINT = "https://demo-api.ig.com/gateway/deal"
+
+const TOKEN_DELAY = 5 * time.Second
 
 type AuthResponse struct {
 	AccountId  string `json:"accountId"`
@@ -68,6 +72,9 @@ func (c *IGClient) Authenticate() error {
 	}
 
 	c.AccountId = auth.AccountId
+	if account := os.Getenv("IG_ACC_NUMBER"); account != "" {
+		c.AccountId = account
+	}
 	c.AccessToken = auth.OAuthToken.AccessToken
 	c.RefreshToken = auth.OAuthToken.RefreshToken
 	c.TokenExpiry = time.Now().Add(time.Duration(expiresIn) * time.Second)
@@ -76,7 +83,8 @@ func (c *IGClient) Authenticate() error {
 }
 
 func (c *IGClient) EnsureAuthenticated() error {
-	if c.AccessToken == "" || time.Now().After(c.TokenExpiry) {
+	// Renew a few seconds early so a token never expires mid-request.
+	if c.AccessToken == "" || time.Now().Add(TOKEN_DELAY).After(c.TokenExpiry) {
 		return c.Authenticate()
 	}
 	return nil
@@ -101,3 +109,38 @@ func (c *IGClient) do(method, path, version string, payload any, extraHeaders ..
 
 	return r.Execute(method, path)
 }
+
+// call sends an authenticated request, logging in again once if IG answers 401,
+// and decodes a successful JSON reply into out when out is not nil.
+func (c *IGClient) call(method, path, version string, payload, out any, extraHeaders ...map[string]string) error {
+	if err := c.EnsureAuthenticated(); err != nil {
+		return fmt.Errorf("authentication failed: %w", err)
+	}
+	resp, err := c.do(method, path, version, payload, extraHeaders...)
+	if err == nil && resp.StatusCode() == http.StatusUnauthorized {
+		if err := c.Authenticate(); err != nil {
+			return fmt.Errorf("authentication failed: %w", err)
+		}
+		resp, err = c.do(method, path, version, payload, extraHeaders...)
+	}
+	if err != nil {
+		return fmt.Errorf("%s %s request failed: %w", method, path, err)
+	}
+	if resp.IsError() {
+		return &APIError{Status: resp.StatusCode(), Body: resp.String()}
+	}
+	if out != nil {
+		if err := json.Unmarshal(resp.Body(), out); err != nil {
+			return fmt.Errorf("decode %s response: %w", path, err)
+		}
+	}
+	return nil
+}
+
+// APIError is an IG reply with an HTTP error status.
+type APIError struct {
+	Status int
+	Body   string
+}
+
+func (e *APIError) Error() string { return fmt.Sprintf("IG rejected (%d): %s", e.Status, e.Body) }
