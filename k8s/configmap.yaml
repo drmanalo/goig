@@ -6,6 +6,15 @@ metadata:
   labels:
     part-of: goig-system
 data:
+  # kafka-executor: the broker runs outside goig, at the kafka service
   KAFKA_BOOTSTRAP_SERVERS: kafka:9092
   KAFKA_TOPIC: trade-signals
   KAFKA_GROUP_ID: goig-executor
+  DRY_RUN: "true"
+  SIZE: "1"
+  # TradingView ticker = IG epic : multiplier from the chart's price to IG's level
+  # (GBPUSD 1.30225 on the chart is 13022.5 on IG's mini, so 10000)
+  EPICS: "GBPUSD=CS.D.GBPUSD.MINI.IP:10000"
+  ALLOWED_IPS: "52.89.214.238,34.212.75.30,54.218.53.128,52.32.178.7"
+  # Traefik puts the caller's address here
+  CLIENT_IP_HEADER: "X-Real-Ip"

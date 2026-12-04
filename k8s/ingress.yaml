@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: tradingview
+  namespace: trading
+  labels:
+    part-of: goig-system
+spec:
+  ingressClassName: traefik
+  rules:
+    - http:
+        paths:
+          - path: /tradingview
+            pathType: Exact
+            backend:
+              service:
+                name: tradingview
+                port:
+                  name: http
+          - path: /straddle
+            pathType: Exact
+            backend:
+              service:
+                name: tradingview
+                port:
+                  name: http
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: tradingview
+                port:
+                  name: http

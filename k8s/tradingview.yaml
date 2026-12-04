@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: tradingview
+  namespace: trading
+  labels:
+    app: tradingview
+    part-of: goig-system
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate          # never two pods placing the same alert
+  selector:
+    matchLabels: {app: tradingview}
+  template:
+    metadata:
+      labels:
+        app: tradingview
+        part-of: goig-system
+    spec:
+      # Without this, the Service named tradingview injects TRADINGVIEW_PORT=tcp://<ip>:8080,
+      # which overrides the port the bridge listens on.
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: tradingview
+          image: goig/tradingview:latest
+          imagePullPolicy: Never
+          envFrom:
+            - configMapRef: {name: goig-config}
+            - secretRef: {name: goig-secrets}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket: {port: http}
+            periodSeconds: 30
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+            
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: tradingview
+  namespace: trading
+  labels:
+    part-of: goig-system
+spec:
+  selector: {app: tradingview}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

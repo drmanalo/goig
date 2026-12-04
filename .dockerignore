@@ -1,0 +1,5 @@
+.env
+*.env
+k8s/
+.git
+.DS_Store
