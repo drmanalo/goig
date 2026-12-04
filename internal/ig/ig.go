@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os"
 	"strconv"
+	"sync"
 	"time"
 
 	"github.com/go-resty/resty/v2"
@@ -29,6 +30,7 @@ type AuthResponse struct {
 
 type IGClient struct {
 	client       *resty.Client
+	mu           sync.Mutex // guards the session fields below; HTTP handlers share one client
 	AccessToken  string
 	AccountId    string
 	RefreshToken string
@@ -45,6 +47,12 @@ func New() *IGClient {
 }
 
 func (c *IGClient) Authenticate() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.authenticate()
+}
+
+func (c *IGClient) authenticate() error {
 	var auth AuthResponse
 
 	resp, err := c.client.R().
@@ -83,9 +91,11 @@ func (c *IGClient) Authenticate() error {
 }
 
 func (c *IGClient) EnsureAuthenticated() error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	// Renew a few seconds early so a token never expires mid-request.
 	if c.AccessToken == "" || time.Now().Add(TOKEN_DELAY).After(c.TokenExpiry) {
-		return c.Authenticate()
+		return c.authenticate()
 	}
 	return nil
 }
@@ -93,9 +103,12 @@ func (c *IGClient) EnsureAuthenticated() error {
 // do sends an authenticated request to the IG API.
 // extraHeaders is optional and overrides per-request headers.
 func (c *IGClient) do(method, path, version string, payload any, extraHeaders ...map[string]string) (*resty.Response, error) {
+	c.mu.Lock()
+	token, account := c.AccessToken, c.AccountId
+	c.mu.Unlock()
 	r := c.client.R().
-		SetHeader("Authorization", "Bearer "+c.AccessToken).
-		SetHeader("IG-ACCOUNT-ID", c.AccountId).
+		SetHeader("Authorization", "Bearer "+token).
+		SetHeader("IG-ACCOUNT-ID", account).
 		SetHeader("X-IG-API-KEY", os.Getenv("IG_API_KEY")).
 		SetHeader("Version", version)
 
